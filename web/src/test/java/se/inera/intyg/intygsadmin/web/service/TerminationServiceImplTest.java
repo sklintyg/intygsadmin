@@ -30,6 +30,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -55,6 +56,7 @@ import se.inera.intyg.intygsadmin.persistence.entity.UserEntity;
 import se.inera.intyg.intygsadmin.web.auth.AuthenticationMethod;
 import se.inera.intyg.intygsadmin.web.auth.IntygsadminUser;
 import se.inera.intyg.intygsadmin.web.controller.dto.CreateDataExportDTO;
+import se.inera.intyg.intygsadmin.web.controller.dto.DataExportFilter;
 import se.inera.intyg.intygsadmin.web.controller.dto.UpdateDataExportDTO;
 import se.inera.intyg.intygsadmin.web.integration.TerminationRestService;
 import se.inera.intyg.intygsadmin.web.integration.model.in.DataExportResponse;
@@ -77,12 +79,18 @@ class TerminationServiceImplTest {
       UUID.fromString("ddaba575-096e-4020-8b72-6bc3506faf02");
   private static final UUID TERMINATION_ID_3 =
       UUID.fromString("ec1b9858-cbb9-4a38-b996-49776037aeb5");
+  private static final UUID TERMINATION_ID_4 =
+      UUID.fromString("3b0e9a63-5d0a-4f43-9a7e-2f1c6c0d8a11");
+  private static final UUID TERMINATION_ID_5 =
+      UUID.fromString("9c4f1e2a-7b3d-4e8f-a1c2-5d6e7f8a9b0c");
 
   private static final String TERMINATION_ID = "f2b3c63b-dcb8-408a-b68f-1d88d779131e";
   private static final String HSA_ID = "SE2325000098-TEST";
   private static final String PERSON_ID = "19121212-1212";
   private static final String EMAIL_ADDRESS = "email@address.se";
   private static final String PHONE_NUMBER = "070-12345678";
+  private static final DataExportFilter NO_FILTER =
+      new DataExportFilter(null, null, null, null, null);
 
   @Nested
   class GetTerminationsTest {
@@ -107,8 +115,8 @@ class TerminationServiceImplTest {
       final var pageable2 = PageRequest.of(1, 2, Sort.by(Direction.DESC, "createdAt"));
       when(terminationRestService.getDataExports()).thenReturn(terminations);
 
-      final var page1 = terminationService.getDataExports(pageable1);
-      final var page2 = terminationService.getDataExports(pageable2);
+      final var page1 = terminationService.getDataExports(NO_FILTER, pageable1);
+      final var page2 = terminationService.getDataExports(NO_FILTER, pageable2);
 
       assertAll(
           () -> assertIterableEquals(List.of(termination1, termination3), page1.getContent()),
@@ -123,7 +131,7 @@ class TerminationServiceImplTest {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.DESC, "createdAt"));
       when(terminationRestService.getDataExports()).thenReturn(terminationsEmpty);
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertAll(
           () -> verify(terminationRestService, times(1)).getDataExports(),
@@ -135,7 +143,7 @@ class TerminationServiceImplTest {
     void shouldHandleDescendingSort() {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.DESC, "createdAt"));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertIterableEquals(List.of(termination1, termination3, termination2), page.getContent());
     }
@@ -144,7 +152,7 @@ class TerminationServiceImplTest {
     void shouldHandleAscendingSort() {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.ASC, "createdAt"));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertIterableEquals(List.of(termination2, termination3, termination1), page.getContent());
     }
@@ -153,7 +161,7 @@ class TerminationServiceImplTest {
     void shouldHandleSwedishCharsInDescendingSort() {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.DESC, "creatorName"));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertIterableEquals(List.of(termination1, termination3, termination2), page.getContent());
     }
@@ -162,7 +170,7 @@ class TerminationServiceImplTest {
     void shouldHandleSwedishCharsInAscendingSort() {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.ASC, "creatorName"));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertIterableEquals(List.of(termination2, termination3, termination1), page.getContent());
     }
@@ -171,7 +179,7 @@ class TerminationServiceImplTest {
     void shouldSortByCreatedDescendingWhenPrimarySortColumnWithEqualValues() {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.ASC, "status"));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertIterableEquals(List.of(termination1, termination3, termination2), page.getContent());
     }
@@ -187,16 +195,244 @@ class TerminationServiceImplTest {
           "organizationNumber",
           "representativePersonId",
           "representativeEmailAddress",
-          "representativePhoneNumber"
+          "representativePhoneNumber",
+          "statusUpdated"
         })
     void shouldHandleSortForAllColumns(String columnName) {
       final var pageable = PageRequest.of(0, 10, Sort.by(Direction.DESC, columnName));
 
-      final var page = terminationService.getDataExports(pageable);
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
 
       assertNotNull(page);
       verify(terminationRestService, times(1)).getDataExports();
       assertIterableEquals(List.of(termination1, termination3, termination2), page.getContent());
+    }
+
+    @Test
+    void shouldSortByStatusUpdatedAscendingWithTheUnknownLast() {
+      final var rows = new StatusUpdatedRows();
+      when(terminationRestService.getDataExports()).thenReturn(rows.inMixedOrder());
+      final var pageable = PageRequest.of(0, 10, Sort.by(Direction.ASC, "statusUpdated"));
+
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
+
+      assertIterableEquals(
+          List.of(
+              rows.updatedAugust1,
+              rows.updatedAugust2,
+              rows.updatedAugust3,
+              rows.notUpdatedCreatedJuly5,
+              rows.notUpdatedCreatedJuly4),
+          page.getContent());
+    }
+
+    @Test
+    void shouldSortByStatusUpdatedDescendingWithTheUnknownLast() {
+      final var rows = new StatusUpdatedRows();
+      when(terminationRestService.getDataExports()).thenReturn(rows.inMixedOrder());
+      final var pageable = PageRequest.of(0, 10, Sort.by(Direction.DESC, "statusUpdated"));
+
+      final var page = terminationService.getDataExports(NO_FILTER, pageable);
+
+      assertIterableEquals(
+          List.of(
+              rows.updatedAugust3,
+              rows.updatedAugust2,
+              rows.updatedAugust1,
+              rows.notUpdatedCreatedJuly5,
+              rows.notUpdatedCreatedJuly4),
+          page.getContent());
+    }
+  }
+
+  /** Created runs opposite to statusUpdated, so a sort on created gives another order. */
+  private class StatusUpdatedRows {
+
+    private final DataExportResponse updatedAugust2 =
+        withStatusUpdated(
+            create(parse("2022-07-02T10:00:00"), TERMINATION_ID_1, "Örjan Varg"),
+            "2022-08-02T10:00:00");
+    private final DataExportResponse updatedAugust1 =
+        withStatusUpdated(
+            create(parse("2022-07-03T10:00:00"), TERMINATION_ID_2, "Anders Räv"),
+            "2022-08-01T10:00:00");
+    private final DataExportResponse updatedAugust3 =
+        withStatusUpdated(
+            create(parse("2022-07-01T10:00:00"), TERMINATION_ID_3, "Åke Vessla"),
+            "2022-08-03T10:00:00");
+    private final DataExportResponse notUpdatedCreatedJuly5 =
+        create(parse("2022-07-05T10:00:00"), TERMINATION_ID_4, "Bo Grävling");
+    private final DataExportResponse notUpdatedCreatedJuly4 =
+        create(parse("2022-07-04T10:00:00"), TERMINATION_ID_5, "Siv Lo");
+
+    private List<DataExportResponse> inMixedOrder() {
+      return List.of(
+          updatedAugust2,
+          notUpdatedCreatedJuly4,
+          updatedAugust3,
+          notUpdatedCreatedJuly5,
+          updatedAugust1);
+    }
+  }
+
+  @Nested
+  class FilterTerminationsTest {
+
+    private static final String CREATED = "Skapad";
+    private static final String EXPORTED = "Uppladdat";
+
+    private final DataExportResponse createdJuly10 =
+        create(parse("2022-07-10T09:00:00"), TERMINATION_ID_1, "Örjan Varg", CREATED);
+    private final DataExportResponse exportedLastSecondOfJuly12 =
+        create(parse("2022-07-12T23:59:59"), TERMINATION_ID_2, "Anders Räv", EXPORTED);
+    private final DataExportResponse createdMidnightJuly13 =
+        create(parse("2022-07-13T00:00:00"), TERMINATION_ID_3, "Åke Vessla", CREATED);
+    private final DataExportResponse exportedJuly15 =
+        create(parse("2022-07-15T12:00:00"), TERMINATION_ID_4, "Bo Grävling", EXPORTED);
+
+    private final PageRequest firstPage =
+        PageRequest.of(0, 10, Sort.by(Direction.DESC, "createdAt"));
+
+    @BeforeEach
+    void init() {
+      when(terminationRestService.getDataExports())
+          .thenReturn(
+              List.of(
+                  createdJuly10,
+                  exportedLastSecondOfJuly12,
+                  createdMidnightJuly13,
+                  exportedJuly15));
+    }
+
+    @Test
+    void shouldKeepOnlyTheGivenStatus() {
+      final var filter = new DataExportFilter(CREATED, null, null, null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertAll(
+          () ->
+              assertIterableEquals(
+                  List.of(createdMidnightJuly13, createdJuly10), page.getContent()),
+          () -> assertEquals(2, page.getTotalElements()));
+    }
+
+    @Test
+    void shouldKeepEveryStatusWhenTheStatusIsBlank() {
+      final var filter = new DataExportFilter(" ", null, null, null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertEquals(4, page.getTotalElements());
+    }
+
+    @Test
+    void shouldIncludeTheWholeOfTheEndDate() {
+      final var filter =
+          new DataExportFilter(null, null, LocalDate.parse("2022-07-12"), null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(List.of(exportedLastSecondOfJuly12, createdJuly10), page.getContent());
+    }
+
+    @Test
+    void shouldIncludeTheStartOfTheStartDateWhenTheEndIsOpen() {
+      final var filter =
+          new DataExportFilter(null, LocalDate.parse("2022-07-13"), null, null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(List.of(exportedJuly15, createdMidnightJuly13), page.getContent());
+    }
+
+    @Test
+    void shouldCombineStatusAndDateRange() {
+      final var filter =
+          new DataExportFilter(
+              EXPORTED, LocalDate.parse("2022-07-11"), LocalDate.parse("2022-07-14"), null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertAll(
+          () -> assertIterableEquals(List.of(exportedLastSecondOfJuly12), page.getContent()),
+          () -> assertEquals(1, page.getTotalElements()));
+    }
+
+    @Test
+    void shouldReturnAnEmptyPageWhenThePageIsBeyondTheFilteredResult() {
+      final var filter = new DataExportFilter(EXPORTED, null, null, null, null);
+      final var thirdPage = PageRequest.of(2, 2, Sort.by(Direction.DESC, "createdAt"));
+
+      final var page = terminationService.getDataExports(filter, thirdPage);
+
+      assertAll(
+          () -> assertTrue(page.getContent().isEmpty()),
+          () -> assertEquals(2, page.getTotalElements()));
+    }
+
+    @Test
+    void shouldIncludeTheWholeOfTheEndDateOfStatusUpdated() {
+      final var updatedAtStartOfAugust1 = withStatusUpdated(createdJuly10, "2022-08-01T00:00:00");
+      final var updatedAtEndOfAugust3 =
+          withStatusUpdated(exportedLastSecondOfJuly12, "2022-08-03T23:59:00");
+      final var updatedAugust4 = withStatusUpdated(createdMidnightJuly13, "2022-08-04T00:00:00");
+      when(terminationRestService.getDataExports())
+          .thenReturn(List.of(updatedAtStartOfAugust1, updatedAtEndOfAugust3, updatedAugust4));
+      final var filter =
+          new DataExportFilter(
+              null, null, null, LocalDate.parse("2022-08-01"), LocalDate.parse("2022-08-03"));
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(
+          List.of(updatedAtEndOfAugust3, updatedAtStartOfAugust1), page.getContent());
+    }
+
+    @Test
+    void shouldNotKeepADataExportWithoutStatusUpdatedWhenItIsFiltered() {
+      final var updatedAugust1 = withStatusUpdated(createdJuly10, "2022-08-01T12:00:00");
+      when(terminationRestService.getDataExports())
+          .thenReturn(List.of(updatedAugust1, exportedLastSecondOfJuly12));
+      final var filter =
+          new DataExportFilter(null, null, null, LocalDate.parse("2022-07-01"), null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(List.of(updatedAugust1), page.getContent());
+    }
+
+    @Test
+    void shouldKeepADataExportWithoutStatusUpdatedWhenOnlyCreatedIsFiltered() {
+      final var updatedAugust1 = withStatusUpdated(createdJuly10, "2022-08-01T12:00:00");
+      when(terminationRestService.getDataExports())
+          .thenReturn(List.of(updatedAugust1, exportedLastSecondOfJuly12, createdMidnightJuly13));
+      final var filter =
+          new DataExportFilter(null, null, LocalDate.parse("2022-07-12"), null, null);
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(List.of(exportedLastSecondOfJuly12, updatedAugust1), page.getContent());
+    }
+
+    @Test
+    void shouldCombineCreatedAndStatusUpdatedRanges() {
+      final var bothInRange = withStatusUpdated(exportedLastSecondOfJuly12, "2022-08-02T08:00:00");
+      final var updatedOutsideRange = withStatusUpdated(createdJuly10, "2022-08-10T08:00:00");
+      final var createdOutsideRange = withStatusUpdated(exportedJuly15, "2022-08-02T09:00:00");
+      when(terminationRestService.getDataExports())
+          .thenReturn(List.of(bothInRange, updatedOutsideRange, createdOutsideRange));
+      final var filter =
+          new DataExportFilter(
+              null,
+              LocalDate.parse("2022-07-01"),
+              LocalDate.parse("2022-07-12"),
+              LocalDate.parse("2022-08-01"),
+              LocalDate.parse("2022-08-03"));
+
+      final var page = terminationService.getDataExports(filter, firstPage);
+
+      assertIterableEquals(List.of(bothInRange), page.getContent());
     }
   }
 
@@ -275,11 +511,15 @@ class TerminationServiceImplTest {
   }
 
   private DataExportResponse create(LocalDateTime time, UUID id, String creator) {
+    return create(time, id, creator, "Notifiering skickad");
+  }
+
+  private DataExportResponse create(LocalDateTime time, UUID id, String creator, String status) {
     final var names = creator.split(" ");
     final var termination = new DataExportResponse();
     termination.setTerminationId(id);
     termination.setCreated(time);
-    termination.setStatus("Notifiering skickad");
+    termination.setStatus(status);
     termination.setCreatorName(creator);
     termination.setPhoneNumber("031-21222324");
     termination.setEmailAddress(names[0] + "@" + names[1] + ".se");
@@ -291,6 +531,11 @@ class TerminationServiceImplTest {
 
   private LocalDateTime parse(String time) {
     return LocalDateTime.parse(time);
+  }
+
+  private DataExportResponse withStatusUpdated(DataExportResponse termination, String time) {
+    termination.setStatusUpdated(parse(time));
+    return termination;
   }
 
   @Test

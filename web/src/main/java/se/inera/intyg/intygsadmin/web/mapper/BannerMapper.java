@@ -27,6 +27,7 @@ import org.mapstruct.ReportingPolicy;
 import se.inera.intyg.intygsadmin.persistence.entity.BannerEntity;
 import se.inera.intyg.intygsadmin.web.controller.dto.BannerDTO;
 import se.inera.intyg.intygsadmin.web.controller.dto.BannerStatus;
+import se.inera.intyg.intygsadmin.web.util.BannerMessageSanitizer;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface BannerMapper {
@@ -40,6 +41,12 @@ public interface BannerMapper {
   @AfterMapping
   default void calculateStatue(BannerEntity bannerEntity, @MappingTarget BannerDTO dto) {
     dto.setStatus(getBannerStatus(bannerEntity.getDisplayFrom(), bannerEntity.getDisplayTo()));
+  }
+
+  // Banners stored before messages were sanitized on save are rendered as HTML by the admin client
+  @AfterMapping
+  default void sanitizeMessage(BannerEntity bannerEntity, @MappingTarget BannerDTO dto) {
+    dto.setMessage(BannerMessageSanitizer.sanitize(bannerEntity.getMessage()));
   }
 
   default BannerStatus getBannerStatus(LocalDateTime from, LocalDateTime to) {

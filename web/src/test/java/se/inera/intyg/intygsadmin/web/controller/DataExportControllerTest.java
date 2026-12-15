@@ -23,6 +23,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,6 +34,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import se.inera.intyg.intygsadmin.web.controller.dto.CreateDataExportDTO;
+import se.inera.intyg.intygsadmin.web.controller.dto.DataExportFilter;
 import se.inera.intyg.intygsadmin.web.integration.model.in.DataExportResponse;
 import se.inera.intyg.intygsadmin.web.service.TerminationService;
 
@@ -47,11 +49,31 @@ class DataExportControllerTest {
   void listDataExports() {
     final var pageable = PageRequest.of(0, 10, Sort.unsorted());
     final var page = new PageImpl<DataExportResponse>(Collections.emptyList(), pageable, 0);
-    when(terminationService.getDataExports(pageable)).thenReturn(page);
+    final var filter = new DataExportFilter(null, null, null, null, null);
+    when(terminationService.getDataExports(filter, pageable)).thenReturn(page);
 
-    assertNotNull(dataExportController.listDataExports(pageable));
+    assertNotNull(dataExportController.listDataExports(null, null, null, null, null, pageable));
 
-    verify(terminationService, times(1)).getDataExports(pageable);
+    verify(terminationService, times(1)).getDataExports(filter, pageable);
+  }
+
+  @Test
+  void listDataExportsPassesTheFilterOn() {
+    final var pageable = PageRequest.of(0, 10, Sort.unsorted());
+    final var page = new PageImpl<DataExportResponse>(Collections.emptyList(), pageable, 0);
+    final var createdFrom = LocalDate.parse("2026-11-01");
+    final var createdTo = LocalDate.parse("2026-11-30");
+    final var statusUpdatedFrom = LocalDate.parse("2026-11-10");
+    final var statusUpdatedTo = LocalDate.parse("2026-11-20");
+    final var filter =
+        new DataExportFilter("Skapad", createdFrom, createdTo, statusUpdatedFrom, statusUpdatedTo);
+    when(terminationService.getDataExports(filter, pageable)).thenReturn(page);
+
+    assertNotNull(
+        dataExportController.listDataExports(
+            "Skapad", createdFrom, createdTo, statusUpdatedFrom, statusUpdatedTo, pageable));
+
+    verify(terminationService, times(1)).getDataExports(filter, pageable);
   }
 
   @Test

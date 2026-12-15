@@ -2,6 +2,14 @@ import { combineReducers } from 'redux'
 import { buildClientError } from './util'
 import * as ActionConstants from '../actions/dataExport.constants'
 
+export const DataExportFilterDefaultState = {
+  status: '',
+  createdFrom: '',
+  createdTo: '',
+  statusUpdatedFrom: '',
+  statusUpdatedTo: '',
+}
+
 export const DataExportListDefaultState = {
   content: [],
   pageIndex: 0,
@@ -12,6 +20,7 @@ export const DataExportListDefaultState = {
   limit: 10,
   sortColumn: 'createdAt',
   sortDirection: 'DESC',
+  filter: DataExportFilterDefaultState,
 }
 
 const dataExportList = (state = DataExportListDefaultState, action) => {
@@ -28,9 +37,10 @@ const dataExportList = (state = DataExportListDefaultState, action) => {
         limit: action.response.page.size,
         sortColumn: action.sortColumn,
         sortDirection: action.sortDirection,
+        filter: action.filter ?? state.filter,
       }
     case ActionConstants.FETCH_DATA_EXPORT_LIST_FAILURE:
-      return DataExportListDefaultState
+      return { ...DataExportListDefaultState, filter: action.filter ?? state.filter }
     default:
       return state
   }
@@ -163,6 +173,13 @@ export const getErrorMessageFetchDataExportList = (state) => {
 }
 
 export const getDataExportList = (state) => state.dataExport.dataExportList
+
+export const getFilter = (state) => state.dataExport.dataExportList.filter
+
+export const getIsFilterActive = (state) => {
+  const { status, createdFrom, createdTo, statusUpdatedFrom, statusUpdatedTo } = getFilter(state)
+  return Boolean(status || createdFrom || createdTo || statusUpdatedFrom || statusUpdatedTo)
+}
 
 export const getSortOrder = (state) => {
   return {

@@ -6,7 +6,7 @@ import { Button, Table, UncontrolledTooltip } from 'reactstrap'
 import * as actions from '../../store/actions/dataExport'
 import * as modalActions from '../../store/actions/modal'
 import IaAlert, { alertType } from '../alert/Alert'
-import { getDataExportList, getErrorMessageFetchDataExportList } from '../../store/reducers/dataExport'
+import { getDataExportList, getErrorMessageFetchDataExportList, getIsFilterActive } from '../../store/reducers/dataExport'
 import DisplayDateTime from '../displayDateTime/DisplayDateTime'
 import { ClearIcon, Create as CreateIcon, LoadIcon } from '../styles/iaSvgIcons'
 import { EraseDataExportId } from './dialogs/EraseDataExport.dialog'
@@ -27,6 +27,7 @@ const DataExportList = () => {
   const dispatch = useDispatch()
   const dataExportList = useSelector(getDataExportList)
   const errorMessage = useSelector(getErrorMessageFetchDataExportList)
+  const isFilterActive = useSelector(getIsFilterActive)
 
   const fetchDataExportList = useCallback((params) => dispatch(actions.fetchDataExportList(params)), [dispatch])
   const openModal = (modalId, props) => dispatch(modalActions.openModal(modalId, props))
@@ -48,7 +49,9 @@ const DataExportList = () => {
     if (dataExportList.totalElements === 0) {
       return (
         <ResultLine>
-          <IaAlert type={alertType.INFO}>Det finns inga dataexporter att visa ännu.</IaAlert>
+          <IaAlert type={alertType.INFO}>
+            {isFilterActive ? 'Inga dataexporter matchar filtreringen.' : 'Det finns inga dataexporter att visa ännu.'}
+          </IaAlert>
         </ResultLine>
       )
     }
@@ -104,7 +107,56 @@ const DataExportList = () => {
             <TableSortHead
               currentSortColumn={dataExportList.sortColumn}
               currentSortDirection={dataExportList.sortDirection}
+              text="Status"
+              sortId="status"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
               text="Tidpunkt"
+              sortId="statusUpdated"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="Organisationsnummer"
+              sortId="organizationNumber"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="HSA-ID"
+              sortId="careProviderHsaId"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="Personnummer"
+              sortId="representativePersonId"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="E-postadress"
+              sortId="representativeEmailAddress"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="Mobilnummer"
+              sortId="representativePhoneNumber"
+              onSort={handleSort}
+            />
+            <TableSortHead
+              currentSortColumn={dataExportList.sortColumn}
+              currentSortDirection={dataExportList.sortDirection}
+              text="Skapad"
               sortId="createdAt"
               onSort={handleSort}
             />
@@ -122,48 +174,6 @@ const DataExportList = () => {
               sortId="terminationId"
               onSort={handleSort}
             />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="Status"
-              sortId="status"
-              onSort={handleSort}
-            />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="HSA-ID"
-              sortId="careProviderHsaId"
-              onSort={handleSort}
-            />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="Organisationsnr"
-              sortId="organizationNumber"
-              onSort={handleSort}
-            />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="Personnummer"
-              sortId="representativePersonId"
-              onSort={handleSort}
-            />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="Epostadress"
-              sortId="representativeEmailAddress"
-              onSort={handleSort}
-            />
-            <TableSortHead
-              currentSortColumn={dataExportList.sortColumn}
-              currentSortDirection={dataExportList.sortDirection}
-              text="Mobilnummer"
-              sortId="representativePhoneNumber"
-              onSort={handleSort}
-            />
             <th />
           </tr>
         </thead>
@@ -171,11 +181,6 @@ const DataExportList = () => {
           {dataExportList.content &&
             dataExportList.content.map((dataExport, index) => (
               <tr key={dataExport.terminationId}>
-                <td>
-                  <DisplayDateTime date={dataExport.created} />
-                </td>
-                <td>{dataExport.creatorName}</td>
-                <td>{dataExport.terminationId}</td>
                 <td>
                   {dataExport.status}
                   <LoadIcon
@@ -200,13 +205,19 @@ const DataExportList = () => {
                     Öppnar modal där du kan göra nytt utskick av kryptonyckel.
                   </UncontrolledTooltip>
                 </td>
-                <td>{dataExport.hsaId}</td>
+                <td>{dataExport.statusUpdated ? <DisplayDateTime date={dataExport.statusUpdated} /> : ''}</td>
                 <td>{dataExport.organizationNumber}</td>
+                <td>{dataExport.hsaId}</td>
                 <td>{dataExport.personId}</td>
                 <td id={'emailAddress-' + index} className={'emailAddress'} title={dataExport.emailAddress}>
                   {dataExport.emailAddress}
                 </td>
                 <td>{dataExport.phoneNumber}</td>
+                <td>
+                  <DisplayDateTime date={dataExport.created} />
+                </td>
+                <td>{dataExport.creatorName}</td>
+                <td>{dataExport.terminationId}</td>
                 {updateAvailable(dataExport.status) && (
                   <td>
                     <Button
@@ -215,7 +226,8 @@ const DataExportList = () => {
                       onClick={() => {
                         openUpdateModal(dataExport)
                       }}
-                      color="primary">
+                      color="primary"
+                    >
                       <CreateIcon /> Ändra
                     </Button>
                     <UncontrolledTooltip trigger="hover" placement="top" target={`changeBtn${dataExport.terminationId}`}>
@@ -237,7 +249,8 @@ const DataExportList = () => {
                           dataExport.phoneNumber
                         )
                       }}
-                      color="primary">
+                      color="primary"
+                    >
                       <ClearIcon /> Radera
                     </Button>
                     <UncontrolledTooltip trigger="hover" placement="top" target={`endBtn${dataExport.terminationId}`}>

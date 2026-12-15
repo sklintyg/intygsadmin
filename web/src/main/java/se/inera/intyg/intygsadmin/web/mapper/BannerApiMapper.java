@@ -19,13 +19,24 @@
 package se.inera.intyg.intygsadmin.web.mapper;
 
 import java.util.List;
+import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
+import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
 import se.inera.intyg.infra.driftbannerdto.Banner;
 import se.inera.intyg.intygsadmin.persistence.entity.BannerEntity;
+import se.inera.intyg.intygsadmin.web.util.BannerMessageSanitizer;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface BannerApiMapper {
 
   List<Banner> toApiDTO(List<BannerEntity> s);
+
+  Banner toApiDTO(BannerEntity s);
+
+  // Banners stored before messages were sanitized on save are served to the applications too
+  @AfterMapping
+  default void sanitizeMessage(BannerEntity bannerEntity, @MappingTarget Banner banner) {
+    banner.setMessage(BannerMessageSanitizer.sanitize(bannerEntity.getMessage()));
+  }
 }

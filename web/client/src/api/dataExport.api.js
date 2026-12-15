@@ -8,7 +8,7 @@ export const eraseDataExport = (terminationId) => utils.makeServerPost(`dataExpo
 
 export const resendDataExportKey = (terminationId) => utils.makeServerPost(`dataExport/${terminationId}/resendkey`, {}, { emptyBody: true })
 
-export const fetchDataExportList = ({ pageIndex, sortColumn, sortDirection }) => {
+export const fetchDataExportList = ({ pageIndex, sortColumn, sortDirection, filter }) => {
   const finalPageIndex = pageIndex ?? 0
   const finalSortColumn = sortColumn ?? 'createdAt'
   const finalSortDirection = sortDirection ?? 'DESC'
@@ -18,6 +18,11 @@ export const fetchDataExportList = ({ pageIndex, sortColumn, sortDirection }) =>
       page: finalPageIndex,
       size: 10,
       sort: `${finalSortColumn},${finalSortDirection}`,
+      status: filter?.status ? encodeURIComponent(filter.status) : undefined,
+      createdFrom: filter?.createdFrom,
+      createdTo: filter?.createdTo,
+      statusUpdatedFrom: filter?.statusUpdatedFrom,
+      statusUpdatedTo: filter?.statusUpdatedTo,
     })
   )
 }

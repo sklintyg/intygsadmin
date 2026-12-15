@@ -21,11 +21,12 @@ package se.inera.intyg.intygsadmin.web.service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import se.inera.intyg.intygsadmin.web.controller.dto.CreateDataExportDTO;
+import se.inera.intyg.intygsadmin.web.controller.dto.DataExportFilter;
 import se.inera.intyg.intygsadmin.web.integration.model.in.DataExportResponse;
 
 public interface TerminationService {
 
-  Page<DataExportResponse> getDataExports(Pageable pageable);
+  Page<DataExportResponse> getDataExports(DataExportFilter filter, Pageable pageable);
 
   DataExportResponse createDataExport(CreateDataExportDTO createDataExportDTO);
 

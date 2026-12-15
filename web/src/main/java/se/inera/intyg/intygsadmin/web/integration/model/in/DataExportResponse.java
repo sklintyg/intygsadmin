@@ -45,6 +45,10 @@ public class DataExportResponse {
   @Schema(name = "Current status of the export", requiredMode = RequiredMode.REQUIRED)
   private String status;
 
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+  @Schema(name = "Date and time when the current status was set; null when it is not known")
+  private LocalDateTime statusUpdated;
+
   @Schema(
       name = "The name of the administrator who created the request.",
       requiredMode = RequiredMode.REQUIRED)

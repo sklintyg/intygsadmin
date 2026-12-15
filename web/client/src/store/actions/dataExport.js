@@ -1,5 +1,5 @@
 import * as api from '../../api/dataExport.api'
-import { getIsFetching, getSortOrder } from '../reducers/dataExport'
+import { getFilter, getIsFetching, getSortOrder } from '../reducers/dataExport'
 import {
   CREATE_DATA_EXPORT_FAILURE,
   CREATE_DATA_EXPORT_REQUEST,
@@ -51,6 +51,9 @@ export const fetchDataExportList = (request) => (dispatch, getState) => {
     requestParams = { ...request, ...sortOrder }
   }
 
+  // Paging, sorting and the refresh after an action keep the filter that was last applied.
+  requestParams = { ...requestParams, filter: requestParams.filter ?? getFilter(getState()) }
+
   return api.fetchDataExportList(requestParams).then(
     (response) => {
       dispatch({
@@ -58,12 +61,14 @@ export const fetchDataExportList = (request) => (dispatch, getState) => {
         response: response,
         sortColumn: requestParams.sortColumn,
         sortDirection: requestParams.sortDirection,
+        filter: requestParams.filter,
       })
     },
     (errorResponse) => {
       dispatch({
         type: FETCH_DATA_EXPORT_LIST_FAILURE,
         payload: errorResponse,
+        filter: requestParams.filter,
       })
 
       return Promise.reject()

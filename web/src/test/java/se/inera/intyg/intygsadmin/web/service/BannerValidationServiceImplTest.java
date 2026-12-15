@@ -20,7 +20,7 @@ package se.inera.intyg.intygsadmin.web.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
@@ -44,125 +44,67 @@ import se.inera.intyg.intygsadmin.web.exception.IaServiceException;
 import se.inera.intyg.intygsadmin.web.exception.IaValidationException;
 
 @ExtendWith(MockitoExtension.class)
-public class BannerValidationServiceImplTest {
+class BannerValidationServiceImplTest {
 
   @Mock private BannerPersistenceService bannerPersistenceService;
 
   @InjectMocks private BannerValidationServiceImpl bannerValidationService;
 
   @Test
-  public void testValidation_missingFields() {
-    BannerDTO bannerDTO = new BannerDTO();
-
-    try {
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertFalse(validationErrors.isEmpty());
-    }
+  void testValidation_missingFields() {
+    assertFalse(validationErrors(new BannerDTO()).isEmpty());
 
     // Missing application
-    try {
-      bannerDTO = getBannerDTO();
-      bannerDTO.setApplication(null);
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertEquals(1, validationErrors.size());
-    }
+    final var missingApplication = getBannerDTO();
+    missingApplication.setApplication(null);
+    assertEquals(1, validationErrors(missingApplication).size());
 
     // Missing priority
-    try {
-      bannerDTO = getBannerDTO();
-      bannerDTO.setPriority(null);
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertEquals(1, validationErrors.size());
-    }
+    final var missingPriority = getBannerDTO();
+    missingPriority.setPriority(null);
+    assertEquals(1, validationErrors(missingPriority).size());
 
     // Missing message
-    try {
-      bannerDTO = getBannerDTO();
-      bannerDTO.setMessage("");
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertEquals(1, validationErrors.size());
-    }
+    final var missingMessage = getBannerDTO();
+    missingMessage.setMessage("");
+    assertEquals(1, validationErrors(missingMessage).size());
 
     // Missing displayFrom
-    try {
-      bannerDTO = getBannerDTO();
-      bannerDTO.setDisplayFrom(null);
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertEquals(1, validationErrors.size());
-    }
+    final var missingDisplayFrom = getBannerDTO();
+    missingDisplayFrom.setDisplayFrom(null);
+    assertEquals(1, validationErrors(missingDisplayFrom).size());
 
     // Missing displayTo
-    try {
-      bannerDTO = getBannerDTO();
-      bannerDTO.setDisplayTo(null);
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertEquals(1, validationErrors.size());
-    }
+    final var missingDisplayTo = getBannerDTO();
+    missingDisplayTo.setDisplayTo(null);
+    assertEquals(1, validationErrors(missingDisplayTo).size());
 
     verify(bannerPersistenceService, times(0))
         .countByApplicationAndTime(any(), any(), any(), any());
   }
 
   @Test
-  public void testValidation_dates() {
+  void testValidation_dates() {
     BannerDTO bannerDTO = getBannerDTO();
 
     // To before from
-    try {
-      bannerDTO.setDisplayTo(bannerDTO.getDisplayFrom().minusDays(1));
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertFalse(validationErrors.isEmpty());
-    }
+    bannerDTO.setDisplayTo(bannerDTO.getDisplayFrom().minusDays(1));
+    assertFalse(validationErrors(bannerDTO).isEmpty());
 
     verify(bannerPersistenceService, times(0))
         .countByApplicationAndTime(any(), any(), any(), any());
 
     // To before today
-    try {
-      bannerDTO.setDisplayFrom(LocalDateTime.now().minusDays(10));
-      bannerDTO.setDisplayTo(LocalDateTime.now().minusDays(2));
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaValidationException e) {
-      List<ValidationDTO> validationErrors = e.getValidationErrors();
-
-      assertFalse(validationErrors.isEmpty());
-    }
+    bannerDTO.setDisplayFrom(LocalDateTime.now().minusDays(10));
+    bannerDTO.setDisplayTo(LocalDateTime.now().minusDays(2));
+    assertFalse(validationErrors(bannerDTO).isEmpty());
 
     verify(bannerPersistenceService, times(0))
         .countByApplicationAndTime(any(), any(), any(), any());
   }
 
   @Test
-  public void testValidation_bannerInInterval() {
+  void testValidation_bannerInInterval() {
     BannerDTO bannerDTO = getBannerDTO();
 
     when(bannerPersistenceService.countByApplicationAndTime(
@@ -172,20 +114,17 @@ public class BannerValidationServiceImplTest {
             any()))
         .thenReturn(1L);
 
-    try {
-      bannerValidationService.validateBanner(bannerDTO);
-      fail();
-    } catch (IaServiceException e) {
-      IaErrorCode errorCode = e.getErrorCode();
-      assertEquals(IaErrorCode.ALREADY_EXISTS, errorCode);
-    }
+    IaServiceException e =
+        assertThrows(
+            IaServiceException.class, () -> bannerValidationService.validateBanner(bannerDTO));
+    assertEquals(IaErrorCode.ALREADY_EXISTS, e.getErrorCode());
 
     verify(bannerPersistenceService, times(1))
         .countByApplicationAndTime(any(), any(), any(), any());
   }
 
   @Test
-  public void testValidation_valid() {
+  void testValidation_valid() {
     BannerDTO bannerDTO = getBannerDTO();
 
     when(bannerPersistenceService.countByApplicationAndTime(
@@ -199,6 +138,103 @@ public class BannerValidationServiceImplTest {
 
     verify(bannerPersistenceService, times(1))
         .countByApplicationAndTime(any(), any(), any(), any());
+  }
+
+  @Test
+  void testValidation_messageWithMaxLength() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage("a".repeat(400));
+
+    bannerValidationService.validateBanner(bannerDTO);
+
+    verify(bannerPersistenceService, times(1))
+        .countByApplicationAndTime(any(), any(), any(), any());
+  }
+
+  @Test
+  void testValidation_messageTooLong() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage("a".repeat(401));
+
+    IaValidationException e =
+        assertThrows(
+            IaValidationException.class, () -> bannerValidationService.validateBanner(bannerDTO));
+
+    assertEquals(1, e.getValidationErrors().size());
+    assertEquals("message", e.getValidationErrors().getFirst().getField());
+  }
+
+  @Test
+  void testValidation_linkAddressNotCountedInLength() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage("a".repeat(396) + "<a href=\"https://example.com/a/long/path\">länk</a>");
+
+    bannerValidationService.validateBanner(bannerDTO);
+
+    verify(bannerPersistenceService, times(1))
+        .countByApplicationAndTime(any(), any(), any(), any());
+  }
+
+  @Test
+  void testValidation_lineBreaksCountedInLength() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage("a" + "<br>".repeat(400));
+
+    IaValidationException e =
+        assertThrows(
+            IaValidationException.class, () -> bannerValidationService.validateBanner(bannerDTO));
+
+    assertEquals(1, e.getValidationErrors().size());
+    assertEquals("message", e.getValidationErrors().getFirst().getField());
+  }
+
+  @Test
+  void testValidation_htmlWithMaxLength() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage(linkWithHtmlLength(5000));
+
+    bannerValidationService.validateBanner(bannerDTO);
+
+    verify(bannerPersistenceService, times(1))
+        .countByApplicationAndTime(any(), any(), any(), any());
+  }
+
+  @Test
+  void testValidation_htmlTooLong() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage(linkWithHtmlLength(5001));
+
+    IaValidationException e =
+        assertThrows(
+            IaValidationException.class, () -> bannerValidationService.validateBanner(bannerDTO));
+
+    assertEquals(1, e.getValidationErrors().size());
+    assertEquals("message", e.getValidationErrors().getFirst().getField());
+  }
+
+  private String linkWithHtmlLength(int length) {
+    final var start = "<a href=\"https://example.com/";
+    final var end = "\">länk</a>";
+    return start + "x".repeat(length - start.length() - end.length()) + end;
+  }
+
+  @Test
+  void testValidation_messageWithoutVisibleText() {
+    BannerDTO bannerDTO = getBannerDTO();
+    bannerDTO.setMessage("<br>");
+
+    IaValidationException e =
+        assertThrows(
+            IaValidationException.class, () -> bannerValidationService.validateBanner(bannerDTO));
+
+    assertEquals(1, e.getValidationErrors().size());
+    assertEquals("message", e.getValidationErrors().getFirst().getField());
+  }
+
+  private List<ValidationDTO> validationErrors(BannerDTO bannerDTO) {
+    return assertThrows(
+            IaValidationException.class, () -> bannerValidationService.validateBanner(bannerDTO))
+        .getValidationErrors();
   }
 
   private BannerDTO getBannerDTO() {

@@ -210,7 +210,7 @@ const CreateBanner = ({ handleClose, isOpen, onComplete, data }) => {
           className="show-external-link"
           onChange={(value) => onChange(value, 'message')}
           value={newBanner.message}
-          limit={200}
+          limit={400}
         />
         <h5>Ange visningsperiod</h5>
         <FlexDiv>

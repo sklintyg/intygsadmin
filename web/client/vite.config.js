@@ -1,6 +1,21 @@
 import react from '@vitejs/plugin-react'
 import path from 'path'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, transformWithEsbuild } from 'vite'
+
+// The components keep their JSX in .js files. @vitejs/plugin-react only adds React Fast Refresh to
+// .jsx/.tsx files or to code whose JSX is already compiled, so without this every edit to a .js
+// component is a full page reload that drops the Redux state and anything typed into a form.
+// Compiling the JSX first, in dev only, lets plugin-react add Fast Refresh as it does for .jsx.
+const jsxInJsFastRefresh = () => ({
+  name: 'intygsadmin:jsx-in-js-fast-refresh',
+  apply: 'serve',
+  enforce: 'pre',
+  async transform(code, id) {
+    const [filepath] = id.split('?')
+    if (!/\/src\/.*\.js$/.test(filepath) || filepath.includes('/node_modules/')) return null
+    return transformWithEsbuild(code, filepath, { loader: 'jsx', jsx: 'automatic', jsxDev: true })
+  },
+})
 
 export default ({ mode }) => {
   const env = loadEnv(mode ?? 'development', process.cwd())
@@ -33,6 +48,7 @@ export default ({ mode }) => {
 
   return defineConfig({
     plugins: [
+      jsxInJsFastRefresh(),
       react({
         include: /\.(jsx|js|tsx|ts)$/,
         jsxRuntime: 'automatic',
@@ -49,7 +65,8 @@ export default ({ mode }) => {
     },
     server: {
       host,
-      port: 3000,
+      // 3000 is also webcert-frontend's vite port: set VITE_PORT to run both at once
+      port: Number(env.VITE_PORT ?? 3000),
       proxy,
       strictPort: true,
       hmr: hmr

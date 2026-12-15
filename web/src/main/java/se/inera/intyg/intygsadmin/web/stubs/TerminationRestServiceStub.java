@@ -50,6 +50,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportResponse.setTerminationId(UUID.randomUUID());
     dataExportResponse.setCreated(LocalDateTime.now());
     dataExportResponse.setStatus("Skapad");
+    dataExportResponse.setStatusUpdated(dataExportResponse.getCreated());
     dataExportResponse.setCreatorName(createDataExporttDTO.getCreatorName());
     dataExportResponse.setCreatorHSAId(createDataExporttDTO.getCreatorHSAId());
     dataExportResponse.setHsaId(createDataExporttDTO.getHsaId());
@@ -136,6 +137,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity1.setTerminationId(UUID.randomUUID());
     dataExportEntity1.setCreated(LocalDateTime.now());
     dataExportEntity1.setStatus("Skapad");
+    dataExportEntity1.setStatusUpdated(dataExportEntity1.getCreated());
     dataExportEntity1.setCreatorName("Noah Andersson");
     dataExportEntity1.setPhoneNumber("08-11111111111");
     dataExportEntity1.setEmailAddress("Noah@Andersson.se");
@@ -147,6 +149,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity2.setTerminationId(UUID.randomUUID());
     dataExportEntity2.setCreated(LocalDateTime.now().minusMinutes(1L));
     dataExportEntity2.setStatus("Hämtar intyg");
+    dataExportEntity2.setStatusUpdated(dataExportEntity2.getCreated().plusSeconds(30L));
     dataExportEntity2.setCreatorName("William Johansson");
     dataExportEntity2.setPhoneNumber("08-2222222222");
     dataExportEntity2.setEmailAddress("William@Johansson.se");
@@ -158,6 +161,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity3.setTerminationId(UUID.randomUUID());
     dataExportEntity3.setCreated(LocalDateTime.now().minusMinutes(2L));
     dataExportEntity3.setStatus("Intyg hämtade");
+    dataExportEntity3.setStatusUpdated(dataExportEntity3.getCreated().plusSeconds(90L));
     dataExportEntity3.setCreatorName("Liam Karlsson");
     dataExportEntity3.setPhoneNumber("08-33333333");
     dataExportEntity3.setEmailAddress("Liam@Karlsson.se");
@@ -169,6 +173,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity4.setTerminationId(UUID.randomUUID());
     dataExportEntity4.setCreated(LocalDateTime.now().minusHours(1L).minusMinutes(1L));
     dataExportEntity4.setStatus("Intygstexter hämtade");
+    dataExportEntity4.setStatusUpdated(dataExportEntity4.getCreated().plusMinutes(20L));
     dataExportEntity4.setCreatorName("Hugo Nilsson");
     dataExportEntity4.setPhoneNumber("08-4444444444");
     dataExportEntity4.setEmailAddress("Hugo@Nilsson.se");
@@ -180,6 +185,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity5.setTerminationId(UUID.randomUUID());
     dataExportEntity5.setCreated(LocalDateTime.now().minusHours(1L).minusMinutes(2L));
     dataExportEntity5.setStatus("Uppladdat");
+    dataExportEntity5.setStatusUpdated(dataExportEntity5.getCreated().plusMinutes(45L));
     dataExportEntity5.setCreatorName("Lucas Eriksson");
     dataExportEntity5.setPhoneNumber("08-555555555");
     dataExportEntity5.setEmailAddress("Lucas@Eriksson.se");
@@ -191,6 +197,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity6.setTerminationId(UUID.randomUUID());
     dataExportEntity6.setCreated(LocalDateTime.now().minusHours(2L).minusMinutes(1L));
     dataExportEntity6.setStatus("Notifiering skickad");
+    dataExportEntity6.setStatusUpdated(dataExportEntity6.getCreated().plusMinutes(30L));
     dataExportEntity6.setCreatorName("Adam Larsson");
     dataExportEntity6.setPhoneNumber("08-6666666666");
     dataExportEntity6.setEmailAddress("Adam@Larsson.se");
@@ -202,6 +209,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity7.setTerminationId(UUID.randomUUID());
     dataExportEntity7.setCreated(LocalDateTime.now().minusHours(2L).minusMinutes(2L));
     dataExportEntity7.setStatus("Påminnelse skickad");
+    dataExportEntity7.setStatusUpdated(dataExportEntity7.getCreated().plusMinutes(90L));
     dataExportEntity7.setCreatorName("Alice Olsson");
     dataExportEntity7.setPhoneNumber("08-77777777");
     dataExportEntity7.setEmailAddress("Alice@Olsson.se");
@@ -224,6 +232,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity9.setTerminationId(UUID.randomUUID());
     dataExportEntity9.setCreated(LocalDateTime.now().minusDays(1L).minusHours(1L).minusMinutes(2L));
     dataExportEntity9.setStatus("Kryptonyckel skickad");
+    dataExportEntity9.setStatusUpdated(dataExportEntity9.getCreated().plusHours(3L));
     dataExportEntity9.setCreatorName("Vera Svensson");
     dataExportEntity9.setPhoneNumber("08-999999999");
     dataExportEntity9.setEmailAddress("Vera@Svensson.se");
@@ -236,6 +245,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity10.setCreated(
         LocalDateTime.now().minusDays(1L).minusHours(2L).minusMinutes(2L));
     dataExportEntity10.setStatus("Kryptonyckel skickad igen");
+    dataExportEntity10.setStatusUpdated(dataExportEntity10.getCreated().plusHours(20L));
     dataExportEntity10.setCreatorName("Alma Gustafsson");
     dataExportEntity10.setPhoneNumber("08-1000000000");
     dataExportEntity10.setEmailAddress("Alma@Gustafsson.se");
@@ -248,6 +258,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity11.setCreated(
         LocalDateTime.now().minusDays(2L).minusHours(1L).minusMinutes(1L));
     dataExportEntity11.setStatus("Starta radering");
+    dataExportEntity11.setStatusUpdated(dataExportEntity11.getCreated().plusDays(1L));
     dataExportEntity11.setCreatorName("Selma Stensson");
     dataExportEntity11.setPhoneNumber("08-110000000");
     dataExportEntity11.setEmailAddress("Selma@Stensson.se");
@@ -260,6 +271,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity12.setCreated(
         LocalDateTime.now().minusDays(2L).minusHours(1L).minusMinutes(2L));
     dataExportEntity12.setStatus("Radering pågår");
+    dataExportEntity12.setStatusUpdated(dataExportEntity12.getCreated().plusDays(1L).plusHours(2L));
     dataExportEntity12.setCreatorName("Elsa pettersson");
     dataExportEntity12.setPhoneNumber("08-12000000000");
     dataExportEntity12.setEmailAddress("Elsa@pettersson.se");
@@ -284,6 +296,7 @@ public class TerminationRestServiceStub implements TerminationRestService {
     dataExportEntity14.setCreated(
         LocalDateTime.now().minusDays(2L).minusHours(2L).minusMinutes(2L));
     dataExportEntity14.setStatus("Radering utförd");
+    dataExportEntity14.setStatusUpdated(dataExportEntity14.getCreated().plusDays(2L));
     dataExportEntity14.setCreatorName("Frans Fransson");
     dataExportEntity14.setPhoneNumber("08-140000000");
     dataExportEntity14.setEmailAddress("Frans@Fransson.se");

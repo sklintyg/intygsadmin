@@ -19,6 +19,7 @@
 package se.inera.intyg.intygsadmin.web.service;
 
 import java.text.Collator;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +33,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Service;
 import se.inera.intyg.intygsadmin.web.controller.dto.CreateDataExportDTO;
+import se.inera.intyg.intygsadmin.web.controller.dto.DataExportFilter;
 import se.inera.intyg.intygsadmin.web.controller.dto.UpdateDataExportDTO;
 import se.inera.intyg.intygsadmin.web.integration.TerminationRestService;
 import se.inera.intyg.intygsadmin.web.integration.model.in.DataExportResponse;
@@ -56,11 +58,13 @@ public class TerminationServiceImpl implements TerminationService {
   /**
    * Return data exports.
    *
+   * @param filter Criteria a data export must satisfy to be included.
    * @param pageable Page object that contains page number and sort order.
    */
   @Override
-  public Page<DataExportResponse> getDataExports(Pageable pageable) {
-    final var terminations = terminationRestService.getDataExports();
+  public Page<DataExportResponse> getDataExports(DataExportFilter filter, Pageable pageable) {
+    final var terminations =
+        terminationRestService.getDataExports().stream().filter(filter::matches).toList();
 
     final var sortColumn = pageable.getSort().get().findFirst().orElseThrow().getProperty();
     final var direction = pageable.getSort().get().findFirst().orElseThrow().getDirection();
@@ -68,7 +72,7 @@ public class TerminationServiceImpl implements TerminationService {
 
     final var pageNumber = pageable.getPageNumber();
     final var size = pageable.getPageSize();
-    final var offset = pageNumber * size;
+    final var offset = Math.min(pageNumber * size, terminations.size());
     final var lastItem = Math.min(offset + size, terminations.size());
     final var page = sortedTerminations.subList(offset, lastItem);
     LOG.info(
@@ -140,6 +144,15 @@ public class TerminationServiceImpl implements TerminationService {
   private Comparator<DataExportResponse> getComparator(String sortColumn, Direction direction) {
     if ("createdAt".equals(sortColumn)) {
       return Comparator.comparing(getKeyExtractor(sortColumn), getKeyComparator(direction));
+    }
+
+    if ("statusUpdated".equals(sortColumn)) {
+      // Data exports without a known status time go last whichever the direction.
+      final Comparator<LocalDateTime> timeOrder =
+          direction == Direction.DESC ? Comparator.reverseOrder() : Comparator.naturalOrder();
+      return Comparator.comparing(
+              DataExportResponse::getStatusUpdated, Comparator.nullsLast(timeOrder))
+          .thenComparing(DataExportResponse::getCreated, Comparator.reverseOrder());
     }
 
     return Comparator.comparing(getKeyExtractor(sortColumn), getKeyComparator(direction))

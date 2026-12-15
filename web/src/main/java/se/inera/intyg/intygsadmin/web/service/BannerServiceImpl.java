@@ -36,6 +36,7 @@ import se.inera.intyg.intygsadmin.web.exception.IaErrorCode;
 import se.inera.intyg.intygsadmin.web.exception.IaServiceException;
 import se.inera.intyg.intygsadmin.web.mapper.BannerApiMapper;
 import se.inera.intyg.intygsadmin.web.mapper.BannerMapper;
+import se.inera.intyg.intygsadmin.web.util.BannerMessageSanitizer;
 
 @Service
 public class BannerServiceImpl implements BannerService {
@@ -82,9 +83,9 @@ public class BannerServiceImpl implements BannerService {
       bannerDTO.setDisplayFrom(LocalDateTime.now());
     }
 
+    bannerDTO.setMessage(BannerMessageSanitizer.sanitize(bannerDTO.getMessage()));
     bannerValidationService.validateBanner(bannerDTO);
 
-    bannerDTO.setMessage(bannerDTO.getMessage().trim());
     BannerEntity map = bannerMapper.toEntity(bannerDTO);
 
     BannerEntity createdEntity = bannerPersistenceService.create(map);
@@ -93,6 +94,7 @@ public class BannerServiceImpl implements BannerService {
 
   @Override
   public BannerDTO save(BannerDTO bannerDTO) {
+    bannerDTO.setMessage(BannerMessageSanitizer.sanitize(bannerDTO.getMessage()));
     bannerValidationService.validateBanner(bannerDTO);
 
     Optional<BannerEntity> optionalBanner = bannerPersistenceService.findOne(bannerDTO.getId());
@@ -110,7 +112,6 @@ public class BannerServiceImpl implements BannerService {
       throw new IaServiceException(IaErrorCode.BAD_STATE);
     }
 
-    bannerDTO.setMessage(bannerDTO.getMessage().trim());
     BannerEntity map = bannerMapper.toEntity(bannerDTO);
 
     BannerEntity updatedEntity = bannerPersistenceService.update(map);

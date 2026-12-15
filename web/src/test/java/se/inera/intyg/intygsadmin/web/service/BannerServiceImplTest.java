@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -58,7 +59,7 @@ import se.inera.intyg.intygsadmin.web.mapper.BannerApiMapper;
 import se.inera.intyg.intygsadmin.web.mapper.BannerMapper;
 
 @ExtendWith(MockitoExtension.class)
-public class BannerServiceImplTest {
+class BannerServiceImplTest {
 
   @Spy private BannerMapper bannerMapper = Mappers.getMapper(BannerMapper.class);
 
@@ -71,7 +72,7 @@ public class BannerServiceImplTest {
   @InjectMocks private BannerServiceImpl bannerService;
 
   @Test
-  public void testGetBannersEmptyResult() {
+  void testGetBannersEmptyResult() {
     Pageable pageable = PageRequest.of(0, 10);
 
     Page<BannerEntity> persistenceResult = new PageImpl<>(new ArrayList<>(), pageable, 0);
@@ -79,12 +80,12 @@ public class BannerServiceImplTest {
 
     Page<BannerDTO> bannerDTOPage = bannerService.getBanners(pageable);
 
-    verify(bannerPersistenceService, times(1)).findAll(eq(pageable));
+    verify(bannerPersistenceService, times(1)).findAll(pageable);
     assertEquals(0, bannerDTOPage.getTotalElements());
   }
 
   @Test
-  public void testGetBanners() {
+  void testGetBanners() {
     Pageable pageable = PageRequest.of(0, 10);
 
     LocalDateTime today = LocalDateTime.now();
@@ -114,7 +115,7 @@ public class BannerServiceImplTest {
 
     Page<BannerDTO> bannerDTOPage = bannerService.getBanners(pageable);
 
-    verify(bannerPersistenceService, times(1)).findAll(eq(pageable));
+    verify(bannerPersistenceService, times(1)).findAll(pageable);
     assertEquals(3, bannerDTOPage.getTotalElements());
     assertEquals(BannerStatus.FINISHED, bannerDTOPage.getContent().get(0).getStatus());
     assertEquals(BannerStatus.FUTURE, bannerDTOPage.getContent().get(1).getStatus());
@@ -122,7 +123,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testGetActiveAndFutureBanners() {
+  void testGetActiveAndFutureBanners() {
     LocalDateTime today = LocalDateTime.now();
 
     List<BannerEntity> bannerEntities = new ArrayList<>();
@@ -149,7 +150,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testUpdateBanner() {
+  void testUpdateBanner() {
     BannerDTO bannerDTO = new BannerDTO();
     bannerDTO.setId(UUID.randomUUID());
     bannerDTO.setMessage("new message");
@@ -172,7 +173,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testUpdateBanner_notFound() {
+  void testUpdateBanner_notFound() {
     BannerDTO bannerDTO = new BannerDTO();
     bannerDTO.setId(UUID.randomUUID());
     bannerDTO.setMessage("new message");
@@ -188,7 +189,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testUpdateBanner_finished() {
+  void testUpdateBanner_finished() {
     BannerDTO bannerDTO = new BannerDTO();
     bannerDTO.setId(UUID.randomUUID());
     bannerDTO.setMessage("new message");
@@ -208,7 +209,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testCreateBanner() {
+  void testCreateBanner() {
     String message = "new message";
     LocalDateTime from = LocalDateTime.now().plusDays(2);
     LocalDateTime to = LocalDateTime.now().plusDays(10);
@@ -231,7 +232,7 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testCreateBanner_updateDateFrom() {
+  void testCreateBanner_updateDateFrom() {
     String message = "new message";
     LocalDateTime from = LocalDateTime.now().minusDays(10);
     LocalDateTime to = LocalDateTime.now().plusDays(10);
@@ -254,10 +255,79 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testDeleteBanner_notFound() {
+  void testCreateBanner_sanitizesMessageBeforeValidation() {
+    BannerDTO bannerDTO = new BannerDTO();
+    bannerDTO.setMessage(" <span>Hej</span><script>alert(1)</script> ");
+    bannerDTO.setDisplayFrom(LocalDateTime.now().plusDays(2));
+    bannerDTO.setDisplayTo(LocalDateTime.now().plusDays(10));
+
+    when(bannerPersistenceService.create(any())).then(returnsFirstArg());
+
+    BannerDTO created = bannerService.createBanner(bannerDTO);
+
+    assertEquals("Hej", created.getMessage());
+    verify(bannerValidationService).validateBanner(argThat(dto -> "Hej".equals(dto.getMessage())));
+  }
+
+  @Test
+  void testUpdateBanner_sanitizesMessageBeforeValidation() {
+    BannerDTO bannerDTO = new BannerDTO();
+    bannerDTO.setId(UUID.randomUUID());
+    bannerDTO.setMessage("<a href=\"javascript:alert(1)\" onclick=\"alert(1)\">Hej</a>");
+    bannerDTO.setDisplayFrom(LocalDateTime.now().minusDays(10));
+    bannerDTO.setDisplayTo(LocalDateTime.now().plusDays(10));
+
+    BannerEntity bannerEntity = new BannerEntity();
+    bannerEntity.setDisplayFrom(LocalDateTime.now().minusDays(1));
+    bannerEntity.setDisplayTo(LocalDateTime.now().plusDays(1));
+
+    when(bannerPersistenceService.findOne(any())).thenReturn(Optional.of(bannerEntity));
+    when(bannerPersistenceService.update(any())).then(returnsFirstArg());
+
+    BannerDTO saved = bannerService.save(bannerDTO);
+
+    final var expected = "<a rel=\"noopener noreferrer\" target=\"_blank\">Hej</a>";
+    assertEquals(expected, saved.getMessage());
+    verify(bannerValidationService)
+        .validateBanner(argThat(dto -> expected.equals(dto.getMessage())));
+  }
+
+  @Test
+  void testGetBanners_sanitizesStoredMessage() {
+    Pageable pageable = PageRequest.of(0, 10);
+    BannerEntity bannerEntity = new BannerEntity();
+    bannerEntity.setDisplayFrom(LocalDateTime.now().minusDays(1));
+    bannerEntity.setDisplayTo(LocalDateTime.now().plusDays(1));
+    bannerEntity.setMessage("Hej<img src=\"x\" onerror=\"alert(1)\">");
+
+    when(bannerPersistenceService.findAll(any(Pageable.class)))
+        .thenReturn(new PageImpl<>(List.of(bannerEntity), pageable, 1));
+
+    Page<BannerDTO> banners = bannerService.getBanners(pageable);
+
+    assertEquals("Hej", banners.getContent().getFirst().getMessage());
+  }
+
+  @Test
+  void testGetActiveAndFutureBanners_sanitizesStoredMessage() {
+    BannerEntity bannerEntity = new BannerEntity();
+    bannerEntity.setDisplayFrom(LocalDateTime.now().minusDays(1));
+    bannerEntity.setDisplayTo(LocalDateTime.now().plusDays(1));
+    bannerEntity.setMessage("Hej<script>alert(1)</script>");
+
+    when(bannerPersistenceService.findActiveAndFuture(any(), eq(Application.WEBCERT)))
+        .thenReturn(List.of(bannerEntity));
+
+    List<Banner> banners = bannerService.getActiveAndFutureBanners(Application.WEBCERT);
+
+    assertEquals("Hej", banners.getFirst().getMessage());
+  }
+
+  @Test
+  void testDeleteBanner_notFound() {
     UUID notFoundId = UUID.randomUUID();
 
-    when(bannerPersistenceService.findOne(eq(notFoundId))).thenReturn(Optional.empty());
+    when(bannerPersistenceService.findOne(notFoundId)).thenReturn(Optional.empty());
 
     boolean deleted = bannerService.deleteBanner(notFoundId);
 
@@ -266,49 +336,49 @@ public class BannerServiceImplTest {
   }
 
   @Test
-  public void testDeleteBanner_futureBanner() {
+  void testDeleteBanner_futureBanner() {
     UUID id = UUID.randomUUID();
     BannerEntity bannerEntity = new BannerEntity();
     bannerEntity.setDisplayFrom(LocalDateTime.now().plusDays(5));
     bannerEntity.setDisplayTo(LocalDateTime.now().plusDays(10));
 
-    when(bannerPersistenceService.findOne(eq(id))).thenReturn(Optional.of(bannerEntity));
+    when(bannerPersistenceService.findOne(id)).thenReturn(Optional.of(bannerEntity));
 
     boolean deleted = bannerService.deleteBanner(id);
 
     assertTrue(deleted);
-    verify(bannerPersistenceService, times(1)).delete(eq(id));
+    verify(bannerPersistenceService, times(1)).delete(id);
     verify(bannerPersistenceService, times(0)).update(any());
   }
 
   @Test
-  public void testDeleteBanner_activeBanner() {
+  void testDeleteBanner_activeBanner() {
     UUID id = UUID.randomUUID();
     BannerEntity bannerEntity = new BannerEntity();
     bannerEntity.setDisplayFrom(LocalDateTime.now().minusDays(5));
     bannerEntity.setDisplayTo(LocalDateTime.now().plusDays(10));
 
-    when(bannerPersistenceService.findOne(eq(id))).thenReturn(Optional.of(bannerEntity));
+    when(bannerPersistenceService.findOne(id)).thenReturn(Optional.of(bannerEntity));
 
     boolean deleted = bannerService.deleteBanner(id);
 
     assertTrue(deleted);
     verify(bannerPersistenceService, times(0)).delete(any());
-    verify(bannerPersistenceService, times(1)).update(eq(bannerEntity));
+    verify(bannerPersistenceService, times(1)).update(bannerEntity);
   }
 
   @Test
-  public void testDeleteBanner_finishedBanner() {
+  void testDeleteBanner_finishedBanner() {
     UUID id = UUID.randomUUID();
     BannerEntity bannerEntity = new BannerEntity();
     bannerEntity.setDisplayFrom(LocalDateTime.now().minusDays(5));
     bannerEntity.setDisplayTo(LocalDateTime.now().minusDays(2));
 
-    when(bannerPersistenceService.findOne(eq(id))).thenReturn(Optional.of(bannerEntity));
+    when(bannerPersistenceService.findOne(id)).thenReturn(Optional.of(bannerEntity));
 
     assertThrows(IaServiceException.class, () -> bannerService.deleteBanner(id));
 
     verify(bannerPersistenceService, times(0)).delete(any());
-    verify(bannerPersistenceService, times(0)).update(eq(bannerEntity));
+    verify(bannerPersistenceService, times(0)).update(bannerEntity);
   }
 }

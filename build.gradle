@@ -17,11 +17,11 @@ plugins {
 }
 
 ext {
-    infraVersion = System.properties['infraVersion'] ?: '4.1.0-SNAPSHOT'
+    infraVersion = '4.1.0.7'
 
     randomBeansVersion = "3.9.0"
     nodeVersion = "22.22.0"
-    npmVersion = "10.9.4"
+    pnpmVersion = "10.30.3"
 }
 
 apply from: 'gradle/configureIntygBom.gradle'

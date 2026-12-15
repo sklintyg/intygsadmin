@@ -11,13 +11,19 @@ def devPort = 8070 + (instance as Integer)
 def devPortInternal = 8170 + (instance as Integer)
 def debugPort = 8870 + (instance as Integer)
 
+// -Pstubs runs bootRun on the in-app stubs of intygstjänst, webcert, privatepractitioner and the
+// termination service instead of calling them; -Pstubs=ts,pp stubs only those named.
+def stubs = project.findProperty('stubs') as String
+def stubProfiles = stubs == null ? [] : (stubs.trim() ? stubs.split(',')*.trim() : ['it', 'wc', 'pp', 'ts']).collect { "${it}-stub" }
+def devProfiles = (['dev', 'fake', 'caching-enabled'] + stubProfiles).join(', ')
+
 node {
     version = rootProject.ext.nodeVersion
-    npmVersion = rootProject.ext.npmVersion
+    pnpmVersion = rootProject.ext.pnpmVersion
     download = true
     distBaseUrl = 'https://nodejs.org/dist/'
     workDir = file("${rootProject.projectDir}/.gradle/nodejs")
-    npmWorkDir = file("${rootProject.projectDir}/.gradle/npm")
+    pnpmWorkDir = file("${rootProject.projectDir}/.gradle/pnpm")
     nodeProjectDir = file("${project.projectDir}/client")
 }
 
@@ -28,20 +34,25 @@ tasks.named("jar") {
     archiveClassifier.set("")
 }
 
-tasks.register('buildReactApp', NpmTask) {
-    dependsOn npmInstall
+// The lockfile is the root pnpm-lock.yaml; fail instead of resolving new versions when it is out of date.
+tasks.named('pnpmInstall') {
+    args = ['--frozen-lockfile']
+}
+
+tasks.register('buildReactApp', PnpmTask) {
+    dependsOn pnpmInstall
     environment = ["CI": "true"]
     args = ["run", "build"]
 }
 
-tasks.register('startReactApp', NpmTask) {
-    dependsOn npmInstall
+tasks.register('startReactApp', PnpmTask) {
+    dependsOn pnpmInstall
     environment = ["CI": "true"]
     args = ["run", "start"]
 }
 
-tasks.register('testReactApp', NpmTask) {
-    dependsOn npmInstall
+tasks.register('testReactApp', PnpmTask) {
+    dependsOn pnpmInstall
     environment = ["CI": "true"]
     args = ["run", "test", "--", "--coverage"]
 }
@@ -107,7 +118,7 @@ tasks.named('bootJar') {
 tasks.named('bootRun') {
     systemProperty "dev.http.port", devPort
     systemProperty "dev.http.port.internal", devPortInternal
-    systemProperty "spring.profiles.active", "dev, fake, caching-enabled"
+    systemProperty "spring.profiles.active", devProfiles
     systemProperty "spring.config.additional-location", "file:${applicationDir}/config/"
 }
 
@@ -140,6 +151,7 @@ dependencies {
     implementation "net.javacrumbs.shedlock:shedlock-provider-redis-spring"
     implementation "net.javacrumbs.shedlock:shedlock-spring"
     implementation "org.apache.poi:poi-ooxml"
+    implementation "org.jsoup:jsoup"
     implementation "org.mapstruct:mapstruct"
     implementation "org.springdoc:springdoc-openapi-ui"
     implementation "org.springdoc:springdoc-openapi-data-rest"

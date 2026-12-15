@@ -2,6 +2,7 @@ import React from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import * as actions from '../../store/actions/dataExport'
 import { getDataExportList, getIsFetching } from '../../store/reducers/dataExport'
+import DataExportFilter from './DataExportFilter'
 import DataExportList from './DataExportList'
 import LoadingSpinner from '../loadingSpinner'
 import CreateDataExport from '../dataExport/dialogs/CreateDataExport.dialog'
@@ -40,6 +41,7 @@ const DataExport = () => {
       <UpdateDataExport onComplete={onActionCompleteNoPageChange} />
       <EraseDataExport onComplete={onActionCompleteNoPageChange} />
       <ResendDataExportKey onComplete={onActionCompleteNoPageChange} />
+      <DataExportFilter />
       <DataExportList />
       <ListPagination list={dataExportList} handlePageChange={handlePageChange} />
       {isFetching && !dataExportList.length && <LoadingSpinner loading={isFetching} message={'Hämtar data exporter'} />}

@@ -97,7 +97,8 @@ export const handlers = [
           personId: 'SKA001',
           phoneNumber: '+46701234567',
           status: 'Kryptonyckel skickad',
-          createdAt: '2025-01-15T10:00:00Z',
+          statusUpdated: '2025-01-16 09:30:00',
+          created: '2025-01-15 10:00:00',
         },
       ],
       pageable: {
@@ -135,7 +136,7 @@ export const handlers = [
       personId: 'SKA002',
       phoneNumber: '+46701234568',
       status: 'Skapad',
-      createdAt: '2025-01-15T11:00:00Z',
+      created: '2025-01-15 11:00:00',
     })
   }),
   http.post('/api/dataExport/update', ({ request }) => {
@@ -146,7 +147,7 @@ export const handlers = [
       personId: 'SKA001',
       phoneNumber: '+46701234569',
       status: 'Uppdaterad',
-      createdAt: '2025-01-15T10:00:00Z',
+      created: '2025-01-15 10:00:00',
     })
   }),
   http.post('/api/dataExport/:terminationId/erase', () => {

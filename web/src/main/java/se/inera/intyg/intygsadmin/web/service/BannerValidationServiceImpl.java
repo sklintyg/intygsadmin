@@ -22,13 +22,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import se.inera.intyg.intygsadmin.persistence.service.BannerPersistenceService;
 import se.inera.intyg.intygsadmin.web.controller.dto.BannerDTO;
 import se.inera.intyg.intygsadmin.web.controller.dto.ValidationDTO;
 import se.inera.intyg.intygsadmin.web.exception.IaErrorCode;
 import se.inera.intyg.intygsadmin.web.exception.IaServiceException;
 import se.inera.intyg.intygsadmin.web.exception.IaValidationException;
+import se.inera.intyg.intygsadmin.web.util.BannerMessageSanitizer;
 
 @Service
 public class BannerValidationServiceImpl implements BannerValidationService {
@@ -40,6 +40,9 @@ public class BannerValidationServiceImpl implements BannerValidationService {
   private static final String FIELD_MESSAGE = "message";
 
   private static final String ERROR_REQUIRED = "Obligatoriskt fält";
+
+  private static final int MESSAGE_MAX_LENGTH = 400;
+  private static final int MESSAGE_MAX_HTML_LENGTH = 5000;
 
   private BannerPersistenceService bannerPersistenceService;
 
@@ -75,8 +78,14 @@ public class BannerValidationServiceImpl implements BannerValidationService {
     }
 
     private void checkForEmptyFields() {
-      if (StringUtils.isEmpty(bannerDTO.getMessage())) {
+      String visibleText = BannerMessageSanitizer.visibleText(bannerDTO.getMessage());
+      if (visibleText.isBlank()) {
         addValidation(FIELD_MESSAGE, ERROR_REQUIRED);
+      } else if (visibleText.length() > MESSAGE_MAX_LENGTH) {
+        addValidation(FIELD_MESSAGE, "Får vara högst " + MESSAGE_MAX_LENGTH + " tecken");
+      } else if (bannerDTO.getMessage().length() > MESSAGE_MAX_HTML_LENGTH) {
+        // Links and formatting do not count above, but must not make the stored message unbounded
+        addValidation(FIELD_MESSAGE, "Meddelandet är för långt");
       }
 
       if (bannerDTO.getApplication() == null) {

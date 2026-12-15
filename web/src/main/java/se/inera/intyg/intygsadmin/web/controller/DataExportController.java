@@ -20,10 +20,13 @@ package se.inera.intyg.intygsadmin.web.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,8 +34,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import se.inera.intyg.intygsadmin.web.controller.dto.CreateDataExportDTO;
+import se.inera.intyg.intygsadmin.web.controller.dto.DataExportFilter;
 import se.inera.intyg.intygsadmin.web.integration.model.in.DataExportResponse;
 import se.inera.intyg.intygsadmin.web.service.TerminationService;
 
@@ -54,15 +59,33 @@ public class DataExportController {
   /**
    * List a page of data exports.
    *
+   * @param status only data exports with this status; omitted for every status.
+   * @param createdFrom only data exports created on or after this date.
+   * @param createdTo only data exports created on or before this date.
+   * @param statusUpdatedFrom only data exports whose current status was set on or after this date.
+   * @param statusUpdatedTo only data exports whose current status was set on or before this date.
    * @param pageable with page number, page size and sort parameters.
    * @return ResponseEntity carrying a Page of terminations for display.
    */
-  @Operation(summary = "List a page of data exports.", description = "List a page of data exports.")
+  @Operation(
+      summary = "List a page of data exports.",
+      description =
+          "List a page of data exports, optionally filtered on status, on a range of creation"
+              + " dates and on a range of dates when the current status was set (yyyy-MM-dd, both"
+              + " ends of each range inclusive and optional). A data export whose status time is"
+              + " not known never matches a range on it.")
   @GetMapping
   public ResponseEntity<Page<DataExportResponse>> listDataExports(
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate createdFrom,
+      @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate createdTo,
+      @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate statusUpdatedFrom,
+      @RequestParam(required = false) @DateTimeFormat(iso = ISO.DATE) LocalDate statusUpdatedTo,
       @PageableDefault(sort = "createdAt", direction = Direction.DESC) Pageable pageable) {
 
-    return ResponseEntity.ok(terminationService.getDataExports(pageable));
+    final var filter =
+        new DataExportFilter(status, createdFrom, createdTo, statusUpdatedFrom, statusUpdatedTo);
+    return ResponseEntity.ok(terminationService.getDataExports(filter, pageable));
   }
 
   /** Create a data export. */

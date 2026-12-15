@@ -4,6 +4,7 @@ import { Button } from 'reactstrap'
 import colors from '../styles/iaColors'
 import { InsertLinkIcon, RemoveLinkIcon } from '../styles/iaSvgIcons'
 import { IaTypo06 } from '../styles/iaTypography'
+import { withProtocol } from './withProtocol'
 
 const CustomDiv = styled.div`
   margin: 0 0 8px;
@@ -134,12 +135,12 @@ const CustomTextarea = ({ onChange, className, value, limit, inputId }) => {
 
   const replaceSelectedText = () => {
     if (currentLinkElement) {
-      currentLinkElement.setAttribute('href', linkHref)
+      currentLinkElement.setAttribute('href', withProtocol(linkHref))
       currentLinkElement.innerText = linkText
     } else if (currentRange) {
       currentRange.deleteContents()
       let link = document.createElement('a')
-      link.setAttribute('href', !(linkHref.startsWith('http://') || linkHref.startsWith('https://')) ? 'http://' + linkHref : linkHref)
+      link.setAttribute('href', withProtocol(linkHref))
       link.setAttribute('target', '_blank')
       link.setAttribute('rel', 'noopener noreferrer')
       link.innerText = linkText
@@ -183,12 +184,17 @@ const CustomTextarea = ({ onChange, className, value, limit, inputId }) => {
 
   const handlePaste = (evt) => {
     evt.preventDefault()
-    let text = evt.clipboardData.getData('Text')
     const sel = extractSelection()
     let range = sel.getRangeAt(0)
+    // Shorten the pasted text instead of the whole message, so links and line breaks are kept
+    const remaining = limit ? limit - textArea.current.innerText.length + sel.toString().length : Infinity
+    const text = evt.clipboardData.getData('Text').replace(/\r\n/g, '\n').substring(0, Math.max(remaining, 0))
+    if (!text) {
+      return
+    }
     range.deleteContents()
 
-    const lines = text.split(/\r?\n/)
+    const lines = text.split('\n')
     const fragment = document.createDocumentFragment()
     lines.forEach((line, index) => {
       fragment.appendChild(document.createTextNode(line))
@@ -202,12 +208,8 @@ const CustomTextarea = ({ onChange, className, value, limit, inputId }) => {
     range.collapse(true)
     sel.removeAllRanges()
     sel.addRange(range)
-
-    if (textArea.current.innerText.length > limit) {
-      textArea.current.innerText = textArea.current.innerText.substring(0, limit)
-    }
+    onChange(textArea.current.innerHTML)
   }
-
 
   const handleKeyPress = (evt) => {
     if (textArea.current.innerText.length >= limit) {
@@ -224,6 +226,7 @@ const CustomTextarea = ({ onChange, className, value, limit, inputId }) => {
           break
         default:
           evt.preventDefault()
+          return
       }
     }
 

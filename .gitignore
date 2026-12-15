@@ -46,7 +46,3 @@ yarn-error.log*
 web/bin
 persistence/bin
 logging/bin
-# BEGIN ai-resources synced (auto-generated, do not edit) ###
-/.github/copilot-instructions.md
-/.github/skills/caveman/
-# END ai-resources synced ###
